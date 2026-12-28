@@ -1,20 +1,25 @@
 package server
 
 import (
+	"atomic"
 	"encoding/json"
 	"log"
 	"net/http"
+	"sync/atomic"
+	"time"
 
 	"github.com/tamer575/assignment2/internal/model"
 	"github.com/tamer575/assignment2/internal/store"
 )
 
 type Server struct {
-	store *store.Store[string, string]
+	store    *store.Store[string, string]
+	requests atomic.Int64
+	start    time.Time
 }
 
 func NewServer(st *store.Store[string, string]) *Server {
-	return &Server{store: st}
+	return &Server{store: st, start: time.Now()}
 }
 func (s *Server) Routes() http.Handler {
 	mux := http.NewServeMux()
@@ -22,7 +27,8 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /data", s.handleList)
 	mux.HandleFunc("GET /data/{key}", s.handleGet)
 	mux.HandleFunc("DELETE /data/{key}", s.handleDelete)
-	return mux
+	mux.HandleFunc("GET /stats", s.handleStats)
+	return s.countRequests(mux)
 }
 func writeJSON(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "applocation/json")
@@ -63,4 +69,11 @@ func (s *Server) handleDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"deleted": key})
+}
+func (s *Server) handleStats(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, model.Stats{
+		Requests:      s.requests.Load(),
+		Keys:          len(s.store.Snapshot()),
+		UptimeSeconds: int64(time.Since(s.start).Seconds()),
+	})
 }
