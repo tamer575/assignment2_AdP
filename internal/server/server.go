@@ -19,6 +19,9 @@ func NewServer(st *store.Store[string, string]) *Server {
 func (s *Server) Routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /data", s.handleCreate)
+	mux.HandleFunc("GET /data", s.handleList)
+	mux.HandleFunc("GET /data/{key}", s.handleGet)
+	mux.HandleFunc("DELETE /data/{key}", s.handleDelete)
 	return mux
 }
 func writeJSON(w http.ResponseWriter, status int, v any) {
@@ -40,4 +43,24 @@ func (s *Server) handleCreate(w http.ResponseWriter, r *http.Request) {
 	}
 	s.store.Set(p.Key, p.Value)
 	writeJSON(w, http.StatusCreated, p)
+}
+func (s *Server) handleList(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, s.store.Snapshot())
+}
+func (s *Server) handleGet(w http.ResponseWriter, r *http.Request) {
+	key := r.PathValue("key")
+	value, ok := s.store.Get(key)
+	if !ok {
+		writeJSON(w, http.StatusNotFound, model.ErrorResponse{Error: "key " + key + " not found"})
+		return
+	}
+	writeJSON(w, http.StatusOK, model.Pair{Key: key, Value: value})
+}
+func (s *Server) handleDelete(w http.ResponseWriter, r *http.Request) {
+	key := r.PathValue("key")
+	if !s.store.Delete(key) {
+		writeJSON(w, http.StatusNotFound, model.ErrorResponse{Error: "key " + key + " not found"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"deleted": key})
 }
