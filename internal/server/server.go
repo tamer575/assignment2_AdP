@@ -1,7 +1,6 @@
 package server
 
 import (
-	"atomic"
 	"encoding/json"
 	"log"
 	"net/http"
@@ -31,7 +30,7 @@ func (s *Server) Routes() http.Handler {
 	return s.countRequests(mux)
 }
 func writeJSON(w http.ResponseWriter, status int, v any) {
-	w.Header().Set("Content-Type", "applocation/json")
+	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	if err := json.NewEncoder(w).Encode(v); err != nil {
 		log.Printf("write response: %v", err)
