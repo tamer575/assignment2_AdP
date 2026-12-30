@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/signal"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/tamer575/assignment2/internal/server"
@@ -16,7 +17,7 @@ import (
 )
 
 func main() {
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
 	st := store.NewStore[string, string]()
@@ -46,4 +47,5 @@ func main() {
 		log.Printf("shutdown: %v", err)
 	}
 	wg.Wait()
+	log.Println("server stopped")
 }

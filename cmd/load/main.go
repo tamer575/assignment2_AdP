@@ -10,15 +10,20 @@ import (
 	"sync/atomic"
 )
 
+const (
+	workers           = 50
+	requestsPerWorker = 20
+)
+
 func main() {
 	var wg sync.WaitGroup
 	var failed atomic.Int64
 
-	for i := range 50 {
+	for i := range workers {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			for j := range 20 {
+			for j := range requestsPerWorker {
 				body := fmt.Sprintf(`{"key":"k%d-%d","value":"v"}`, i, j)
 				resp, err := http.Post("http://localhost:8080/data", "application/json", strings.NewReader(body))
 				if err != nil {
@@ -34,7 +39,7 @@ func main() {
 		}()
 	}
 	wg.Wait()
-	log.Printf("failed=%d", failed.Load())
+	log.Printf("sent=%d failed=%d", workers*requestsPerWorker, failed.Load())
 
 	resp, err := http.Get("http://localhost:8080/stats")
 	if err != nil {
@@ -45,5 +50,5 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	log.Print(string(out))
+	log.Printf("server reports: %s", out)
 }
