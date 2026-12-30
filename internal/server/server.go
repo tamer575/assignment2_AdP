@@ -69,10 +69,14 @@ func (s *Server) handleDelete(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"deleted": key})
 }
-func (s *Server) handleStats(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, model.Stats{
+func (s *Server) Stats() model.Stats {
+	return model.Stats{
 		Requests:      s.requests.Load(),
 		Keys:          len(s.store.Snapshot()),
 		UptimeSeconds: int64(time.Since(s.start).Seconds()),
-	})
+	}
+}
+
+func (s *Server) handleStats(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, s.Stats())
 }
